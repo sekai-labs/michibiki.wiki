@@ -39,9 +39,25 @@ michibiki device remove livingroom-ap
 
 ## Credential Resolution Hierarchy
 
-When connecting to a device, Michibiki resolves credentials in order:
+When connecting to a device, Michibiki resolves credentials in strict precedence:
 
-1. **Environment Variables:**
+1. **CLI Flag (`-f, --token-file`)**:
+   Highest priority. Reads raw tokens, `key:secret` pairs, or JSON credentials directly.
+   ```bash
+   michibiki -d core-fw -f /path/to/token.txt interface list
+   ```
+
+2. **Temporary Encrypted Session Token**:
+   Stored at `~/.cache/michibiki/session_token.enc` (or temp dir) with `0600` permissions and encrypted with AES-256-GCM.
+   ```bash
+   michibiki auth token import -f /path/to/token.txt --device core-fw
+   ```
+
+3. **Explicit Profile Credential Reference (`credential_ref`)**:
+   - Vault key: `credential_ref: "vault:core-fw-creds"`
+   - Environment variable: `credential_ref: "env:MY_ROUTER_TOKEN"`
+
+4. **Convention Environment Variables**:
    - `MICHIBIKI_<DEVICE>_USERNAME`
    - `MICHIBIKI_<DEVICE>_PASSWORD`
    - `MICHIBIKI_<DEVICE>_API_KEY`
@@ -54,17 +70,8 @@ When connecting to a device, Michibiki resolves credentials in order:
    export MICHIBIKI_CORE_FW_API_SECRET="my-api-secret"
    ```
 
-2. **Encrypted File Vault (`vault.enc`):**
-   Encrypted with AES-256-GCM. Reference keys inside device profiles:
-   ```yaml
-   devices:
-     core-fw:
-       provider: opnsense
-       address: https://192.168.1.1
-       credential_ref: "vault:core-fw-creds"
-   ```
+5. **Device Lookup in Encrypted Vault (`vault.enc`)**:
+   Encrypted with AES-256-GCM via `MICHIBIKI_VAULT_PASSPHRASE`.
 
-3. **Inline Environment Variable Reference:**
-   ```yaml
-   credential_ref: "env:MY_ROUTER_TOKEN"
-   ```
+6. **Empty Fallback**:
+   Allows unauthenticated / guest access when supported by the device endpoint.

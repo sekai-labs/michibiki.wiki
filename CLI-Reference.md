@@ -3,9 +3,31 @@
 All operational commands accept the following global flags:
 - `-d, --device <name>`: Target device profile.
 - `-u, --url <url>`: Direct device endpoint.
+- `-f, --token-file <path>`: Path to token file (raw token, `key:secret`, or JSON credentials).
 - `-o, --output <table|json|yaml>`: Output formatting (default: `table`).
 - `-k, --insecure`: Skip TLS certificate validation.
 - `--no-color`: Disable ANSI color escapes.
+
+---
+
+## Authentication & Token Sessions
+Manage temporary AES-256-GCM encrypted token sessions without exporting environment variables:
+
+```bash
+# Import a token file into a temporary encrypted session vault (0600 mode)
+michibiki auth token import -f /path/to/token.txt [--device core-fw]
+
+# Check active encrypted token session status
+michibiki auth token status
+
+# Clear and wipe the temporary encrypted token session
+michibiki auth token clear
+```
+
+Supported token file formats:
+- Raw single-line secret token: `secret-api-token-12345`
+- Key-secret pair: `my_api_key:my_secret_token`
+- JSON credentials: `{"token":"..."}` or `{"api_key":"...", "api_secret":"..."}`
 
 ---
 
